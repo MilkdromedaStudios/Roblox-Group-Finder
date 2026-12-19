@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roblox Group Finder</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;background:#111;color:#eee}
+input,button{padding:.5rem;margin:.25rem;border-radius:6px;border:1px solid #444;background:#222;color:#eee}
+button{cursor:pointer;background:#2563eb;border:none}
+#log{font-family:monospace;font-size:.85rem;white-space:pre-wrap;max-height:50vh;overflow:auto;background:#000;padding:.5rem}
+a{color:#4ade80}
+</style>
+</head>
+<body>
+<h1>Roblox Group Finder</h1>
+<p>Scans random group IDs for ownerless groups with public entry.</p>
+<label>Min ID <input id="min" type="number" value="1000000"></label>
+<label>Max ID <input id="max" type="number" value="1150000"></label>
+<label>Per batch <input id="count" type="number" value="10" min="1" max="25"></label>
+<br><button id="toggle">Start</button>
+<h2>Hits</h2><ul id="hits"></ul>
+<h2>Log</h2><div id="log"></div>
+<script>
+let running=false;
+const $=id=>document.getElementById(id);
+$('toggle').onclick=()=>{running=!running;$('toggle').textContent=running?'Stop':'Start';if(running)loop();};
+async function loop(){
+  while(running){
+    const q=new URLSearchParams({min:$('min').value,max:$('max').value,count:$('count').value});
+    try{
+      const res=await fetch('/api/scan?'+q);const d=await res.json();
+      for(const r of d.results){
+        $('log').textContent=`[${r.status}] ${r.id}\n`+$('log').textContent.slice(0,20000);
+        if(r.status==='hit'){const li=document.createElement('li');li.innerHTML=`<a href="${r.url}" target="_blank" rel="noopener">${r.id}</a> ${(r.name||'').replace(/</g,'&lt;')}`;$('hits').prepend(li);}
+      }
+      if(d.results.some(r=>r.status==='rate_limited'))await new Promise(s=>setTimeout(s,5000));
+    }catch(e){$('log').textContent=`[error] ${e}\n`+$('log').textContent;await new Promise(s=>setTimeout(s,3000));}
+  }
+}
+</script>
+</body>
+</html>
